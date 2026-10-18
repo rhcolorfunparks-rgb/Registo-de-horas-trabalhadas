@@ -939,14 +939,20 @@ async function submeterRegisto() {
       ? (document.getElementById('mObs') ? document.getElementById('mObs').value.trim() || null : null)
       : (document.getElementById('mObsMonitor') ? document.getElementById('mObsMonitor').value.trim() || null : null);
     try {
-      // Check for duplicate - any record for this monitor on this date (approved or pending)
+      // Check for overlap - block only if hours overlap with an existing record on the same day
       const existentes = await db(`registos?monitor_id=eq.${monitorAtual.id}&data=eq.${data}&estado=neq.rejeitado`) || [];
-      if (existentes.length > 0) {
+      const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+      const novoEnt = toMin(ent), novoSai = toMin(sai);
+      const sobrepostos = existentes.filter(r => {
+        const rEnt = toMin(r.entrada), rSai = toMin(r.saida);
+        return novoEnt < rSai && novoSai > rEnt;
+      });
+      if (sobrepostos.length > 0) {
         err.style.color = 'var(--red)';
-        const jaAprovado = existentes.some(r => r.estado === 'aprovado');
+        const jaAprovado = sobrepostos.some(r => r.estado === 'aprovado');
         return err.textContent = jaAprovado
-          ? `Já existe um registo aprovado para ${fmtData(data)}. Contacte o gestor se precisar de corrigir.`
-          : `Já tem um registo pendente para ${fmtData(data)}. Aguarde a aprovação ou contacte o gestor.`;
+          ? `O horário indicado sobrepõe-se a um registo aprovado para ${fmtData(data)}. Contacte o gestor se precisar de corrigir.`
+          : `O horário indicado sobrepõe-se a um registo pendente para ${fmtData(data)}. Aguarde a aprovação ou contacte o gestor.`;
       }
       await db('registos', {method:'POST', body:{monitor_id:monitorAtual.id, monitor_nome:monitorAtual.nome, data, entrada:ent, saida:sai, pausa_inicio:pausaInicio, pausa_fim:pausaFim, pausa2_inicio:pausa2Inicio, pausa2_fim:pausa2Fim, observacoes:obs, funcao, parque, equipa, tipo_dia:'normal', estado:'pendente'}});
       err.style.color = 'var(--green)'; err.textContent = 'Registo submetido com sucesso!';
