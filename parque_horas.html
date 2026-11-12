@@ -1645,7 +1645,12 @@ function renderDiasDisp(inicioSemana, existentes, jaSubmetido, modo) {
   if (jaSubmetido) {
     const notice = document.createElement('div');
     notice.style.cssText = 'background:#EAF3DE;border-radius:var(--radius-sm);padding:10px 12px;font-size:13px;color:#27500A;margin-bottom:12px;';
-    notice.textContent = '✅ Disponibilidade já submetida — pode editar até domingo.';
+    // Show expiry if form was reopened by gestor
+    const expiry = monitorAtual.reaberto_ate ? new Date(monitorAtual.reaberto_ate) : null;
+    const isReaberto = expiry && Date.now() < expiry.getTime();
+    notice.textContent = isReaberto
+      ? `✅ Disponibilidade já submetida — pode editar até às 23:59 de hoje.`
+      : '✅ Disponibilidade já submetida — pode editar até domingo.';
     el.appendChild(notice);
   }
   const dias = ['Terça','Quarta','Quinta','Sexta','Sábado','Domingo','Segunda'];
@@ -2542,12 +2547,13 @@ async function reabrirFormularioMonitor() {
   }
   const monitorId = sel.value;
   const nomeMonitor = monitoresCache.find(m=>m.id===monitorId)?.nome || '';
-  const expiry = new Date(Date.now() + 6 * 60 * 60 * 1000);
+  const expiry = new Date();
+  expiry.setHours(23, 59, 59, 0);
   reaberturasMonitor.set(monitorId, expiry.getTime());
   try {
     await db(`monitores?id=eq.${monitorId}`, {method:'PATCH', body:{reaberto_ate: expiry.toISOString()}, prefer:'return=minimal', headers:{}});
     const expiryDate = expiry.toLocaleString('pt-PT', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-    if (msg) { msg.style.color='var(--green)'; msg.textContent=`✅ Formulário reaberto para ${nomeMonitor} por 6h. Expira em ${expiryDate}.`; }
+    if (msg) { msg.style.color='var(--green)'; msg.textContent=`✅ Formulário reaberto para ${nomeMonitor} até às 23:59 de hoje.`; }
     setTimeout(() => { if (msg) msg.textContent=''; }, 5000);
     await carregarGestor();
   } catch(e) {
