@@ -903,6 +903,8 @@ function renderListaMonitor(regs) {
   });
 }
 async function submeterRegisto() {
+  const btn = document.querySelector('button[onclick="submeterRegisto()"]');
+  if (btn && btn.disabled) return;
   const err = document.getElementById('mErro');
   const prev = document.getElementById('mPreview');
   err.textContent = ''; err.style.color = 'var(--red)';
@@ -910,6 +912,8 @@ async function submeterRegisto() {
   const isInterno = monitorAtual.equipa === 'interno';
   const equipa = monitorAtual.equipa || 'monitores';
   if (!data) return err.textContent = 'Indique a data.';
+  // Disable button to prevent double submission
+  if (btn) { btn.disabled = true; btn.textContent = 'A submeter...'; }
 
   // Tipo de dia (interno only)
   const tipoDiaEl = document.querySelector('input[name="mTipoDia"]:checked');
@@ -919,12 +923,12 @@ async function submeterRegisto() {
   if (!diaEspecial) {
     const ent = document.getElementById('mEntrada').value;
     const sai = document.getElementById('mSaida').value;
-    if (!ent || !sai) return err.textContent = 'Indique a hora de entrada e saída.';
-    if (calcMin(ent, sai) <= 0) return err.textContent = 'A saída deve ser após a entrada.';
+    if (!ent || !sai) { if (btn) { btn.disabled = false; btn.textContent = 'Submeter registo'; } return err.textContent = 'Indique a hora de entrada e saída.'; }
+    if (calcMin(ent, sai) <= 0) { if (btn) { btn.disabled = false; btn.textContent = 'Submeter registo'; } return err.textContent = 'A saída deve ser após a entrada.'; }
     const funcaoEl = document.querySelector('input[name="mFuncao"]:checked');
     const parqueEl = document.querySelector('input[name="mParque"]:checked');
-    if (!isInterno && !funcaoEl) return err.textContent = 'Selecione a função exercida.';
-    if (!isInterno && !parqueEl) return err.textContent = 'Selecione o parque.';
+    if (!isInterno && !funcaoEl) { if (btn) { btn.disabled = false; btn.textContent = 'Submeter registo'; } return err.textContent = 'Selecione a função exercida.'; }
+    if (!isInterno && !parqueEl) { if (btn) { btn.disabled = false; btn.textContent = 'Submeter registo'; } return err.textContent = 'Selecione o parque.'; }
     const funcao = isInterno ? null : funcaoEl ? funcaoEl.value : null;
     const parque = isInterno ? null : parqueEl ? parqueEl.value : null;
     const pausaInicio = isInterno
@@ -949,6 +953,7 @@ async function submeterRegisto() {
       });
       if (sobrepostos.length > 0) {
         err.style.color = 'var(--red)';
+        if (btn) { btn.disabled = false; btn.textContent = 'Submeter registo'; }
         const jaAprovado = sobrepostos.some(r => r.estado === 'aprovado');
         return err.textContent = jaAprovado
           ? `O horário indicado sobrepõe-se a um registo aprovado para ${fmtData(data)}. Contacte o gestor se precisar de corrigir.`
@@ -980,6 +985,7 @@ async function submeterRegisto() {
         err.textContent = 'Registo guardado com sucesso!';
         await carregarMonitor();
       } else {
+        if (btn) { btn.disabled = false; btn.textContent = 'Submeter registo'; }
         err.textContent = 'Erro ao guardar. Tente novamente.';
       }
     }
@@ -1004,6 +1010,7 @@ async function submeterRegisto() {
         err.textContent = 'Registo guardado com sucesso!';
         await carregarMonitor();
       } else {
+        if (btn) { btn.disabled = false; btn.textContent = 'Submeter registo'; }
         err.textContent = 'Erro ao guardar. Tente novamente.';
       }
     }
